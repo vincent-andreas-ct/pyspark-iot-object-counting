@@ -1,42 +1,42 @@
-from datetime import datetime
+from datetime import timedelta
 
 import pendulum
-from airflow.models import DAG, Variable
+from airflow.models import DAG
 from airflow.providers.apache.spark.operators.spark_submit import SparkSubmitOperator
-from dateutil.relativedelta import relativedelta
 
 with DAG(
     dag_id="object_counting",
     description="Hourly job of IoT object counting sensor data with Spark",
-    schedule="00 */1 * * *",
+    schedule="00 * * * *",
     start_date=pendulum.datetime(year=2025, month=10, day=1, tz="Asia/Jakarta"),
     catchup=False,
+    default_args={
+        "owner": "data-engineer",
+        "retries": 2,
+        "retry_delay": timedelta(minutes=10),
+        "execution_timeout": timedelta(minutes=30),
+    },
+    tags=["iot", "spark", "hourly"],
 ) as dag:
-    hdfs_url = Variable.get("hdfs_url")
-    now = datetime.now().astimezone(pendulum.timezone("Asia/Jakarta"))
-    prev_hour = now - relativedelta(hours=1)
-
     hourly_obj_counting = SparkSubmitOperator(
         task_id="hourly_obj_counting",
-        application=f"{hdfs_url}/pyspark_iot_object_counting.py",
+        application="{{ var.value.hdfs_url }}/pyspark_iot_object_counting.py",
         conf={
             "spark.ui.enabled": False,
-            "spark.hadoop.hadoop.security.credential.provider.path": Variable.get(
-                "db_credentials_hdfs"
-            ),
+            "spark.hadoop.hadoop.security.credential.provider.path": "var.value.db_credentials_hdfs",
         },
         conn_id="spark_default",
         name="pyspark_iot_object_counting",
         application_args=[
             "--start-date",
-            prev_hour.strftime("%Y-%m-%d %H:00:00"),
+            "{{ data_interval_start.in_timezone('Asia/Jakarta').format('YYYY-MM-DD HH:00:00') }}",
             "--end-date",
-            now.strftime("%Y-%m-%d %H:00:00"),
+            "{{ data_interval_end.in_timezone('Asia/Jakarta').format('YYYY-MM-DD HH:00:00') }}",
         ],
         env_vars={
-            "SPARK_HOME": Variable.get("SPARK_HOME"),
-            "HADOOP_CONF_DIR": Variable.get("HADOOP_CONF_DIR"),
-            "HADOOP_USER_NAME": Variable.get("HADOOP_USER_NAME"),
+            "SPARK_HOME": "{{ var.value.SPARK_HOME }}",
+            "HADOOP_CONF_DIR": "{{ var.value.HADOOP_CONF_DIR }}",
+            "HADOOP_USER_NAME": "{{ var.value.HADOOP_USER_NAME }}",
         },
         deploy_mode="client",
     )
