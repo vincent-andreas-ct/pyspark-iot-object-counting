@@ -23,7 +23,7 @@ with DAG(
         application="{{ var.value.hdfs_url }}/pyspark_iot_object_counting.py",
         conf={
             "spark.ui.enabled": False,
-            "spark.hadoop.hadoop.security.credential.provider.path": "var.value.db_credentials_hdfs",
+            "spark.hadoop.hadoop.security.credential.provider.path": "{{ var.value.db_credentials_hdfs }}",
         },
         conn_id="spark_default",
         name="pyspark_iot_object_counting",
