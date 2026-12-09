@@ -20,13 +20,14 @@ with DAG(
 ) as dag:
     hourly_obj_counting = SparkSubmitOperator(
         task_id="hourly_obj_counting",
-        application="{{ var.value.hdfs_url }}/pyspark_iot_object_counting.py",
+        application="{{ var.value.hdfs_pipeline_url }}/pyspark_iot_object_counting.py",
         conf={
             "spark.ui.enabled": False,
-            "spark.hadoop.hadoop.security.credential.provider.path": "{{ var.value.db_credentials_hdfs }}",
+            "spark.hadoop.hadoop.security.credential.provider.path": "{{ var.value.hdfs_credentials_path }}",
+            "spark.jars": "{{ var.value.hdfs_jar_path }}/postgresql-42.7.5.jar",
         },
         conn_id="spark_default",
-        name="pyspark_iot_object_counting",
+        name="iot_object_counting_{{ data_interval_start.in_timezone('Asia/Jakarta').format('YYYY_MM_DD_HH_00_00') }}",
         application_args=[
             "--start-date",
             "{{ data_interval_start.in_timezone('Asia/Jakarta').format('YYYY-MM-DD HH:00:00') }}",
