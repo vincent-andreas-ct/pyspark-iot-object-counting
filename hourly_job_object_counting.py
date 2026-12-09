@@ -3,6 +3,7 @@ from datetime import timedelta
 import pendulum
 from airflow.models import DAG
 from airflow.providers.apache.spark.operators.spark_submit import SparkSubmitOperator
+from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
 
 with DAG(
     dag_id="object_counting",
@@ -18,6 +19,17 @@ with DAG(
     },
     tags=["iot", "spark", "hourly"],
 ) as dag:
+    delete_obj_counting = SQLExecuteQueryOperator(
+        task_id="delete_obj_counting",
+        conn_id="dwh-dataset",
+        sql="""
+            DELETE FROM iot.fact_object_counting"
+            WHERE 
+                datetime_analitic >= '{{ data_interval_start.in_timezone('Asia/Jakarta').format('YYYY-MM-DD HH:00:00') }}'
+                AND 
+                datetime_analitic < '{{ data_interval_end.in_timezone('Asia/Jakarta').format('YYYY-MM-DD HH:00:00') }}'""",
+    )
+
     hourly_obj_counting = SparkSubmitOperator(
         task_id="hourly_obj_counting",
         application="{{ var.value.hdfs_pipeline_url }}/pyspark_iot_object_counting.py",
@@ -42,3 +54,5 @@ with DAG(
         },
         deploy_mode="client",
     )
+
+    delete_obj_counting >> hourly_obj_counting
