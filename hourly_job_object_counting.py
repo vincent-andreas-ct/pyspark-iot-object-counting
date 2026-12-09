@@ -6,7 +6,7 @@ from airflow.providers.apache.spark.operators.spark_submit import SparkSubmitOpe
 from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
 
 with DAG(
-    dag_id="object_counting",
+    dag_id="hourly_job_object_counting",
     description="Hourly job of IoT object counting sensor data with Spark",
     schedule="00 * * * *",
     start_date=pendulum.datetime(year=2025, month=10, day=1, tz="Asia/Jakarta"),
