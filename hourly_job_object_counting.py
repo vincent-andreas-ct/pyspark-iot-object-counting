@@ -23,7 +23,7 @@ with DAG(
         task_id="delete_obj_counting",
         conn_id="dwh-dataset",
         sql="""
-            DELETE FROM iot.fact_object_counting"
+            DELETE FROM iot.fact_object_counting
             WHERE 
                 datetime_analitic >= '{{ data_interval_start.in_timezone('Asia/Jakarta').format('YYYY-MM-DD HH:00:00') }}'
                 AND 
@@ -40,7 +40,7 @@ with DAG(
             "spark.sql.session.timeZone": "Asia/Jakarta",
         },
         conn_id="spark_default",
-        name="iot_object_counting_{{ data_interval_start.in_timezone('Asia/Jakarta').format('YYYY_MM_DD_HH_00_00') }}",
+        name="iot_object_counting_{{ data_interval_start.in_timezone('Asia/Jakarta').format('YYYYMMDD_HHmmss') }}",
         application_args=[
             "--start-date",
             "{{ data_interval_start.in_timezone('Asia/Jakarta').format('YYYY-MM-DD HH:00:00') }}",
