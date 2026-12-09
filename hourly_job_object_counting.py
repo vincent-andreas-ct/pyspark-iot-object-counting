@@ -25,6 +25,7 @@ with DAG(
             "spark.ui.enabled": False,
             "spark.hadoop.hadoop.security.credential.provider.path": "{{ var.value.hdfs_credentials_path }}",
             "spark.jars": "{{ var.value.hdfs_jar_path }}/postgresql-42.7.5.jar",
+            "spark.sql.session.timeZone": "Asia/Jakarta",
         },
         conn_id="spark_default",
         name="iot_object_counting_{{ data_interval_start.in_timezone('Asia/Jakarta').format('YYYY_MM_DD_HH_00_00') }}",
